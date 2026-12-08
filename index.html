@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Camre_ntal — ระบบจองคิวกล้อง Canon IXY 31S เรียลไทม์</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Mali:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Prompt:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* ตั้งค่าฟอนต์หลักภาษาไทย Prompt/Mali และ Playfair Display สไตล์วินเทจ */
+    body {
+      font-family: 'Prompt', sans-serif;
+      color: #46250f;
+      overflow-x: hidden;
+    }
+
+    .font-vintage {
+      font-family: 'Playfair Display', 'Mali', serif;
+    }
+
+    .font-cute {
+      font-family: 'Mali', 'Prompt', cursive;
+    }
+
+    /* พื้นหลังลายทางแนวตั้งโทนน้ำตาลช็อกโกแลตวินเทจ */
+    .cocoa-stripes {
+      background-color: #45230e;
+      background-image: repeating-linear-gradient(
+        90deg,
+        #45230e 0px,
+        #45230e 26px,
+        #583015 26px,
+        #583015 52px
+      );
+    }
+
+    /* การ์ดฟ้าพาสเทลละมุนสไตล์วินเทจ (Ice-Blue Vintage Card) */
+    .ice-blue-card {
+      background: linear-gradient(180deg, #ebf5fe 0%, #dcecfb 100%);
+      border: 2px solid #bdd9f4;
+      box-shadow: 0 14px 30px -10px rgba(22, 10, 3, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .vintage-panel {
+      background: rgba(238, 247, 255, 0.96);
+      border: 2px solid #bdd9f4;
+      box-shadow: 0 12px 28px -10px rgba(20, 9, 2, 0.4);
+    }
+
+    .ribbon-btn {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .ribbon-btn:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes pulseLive {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    .live-dot {
+      animation: pulseLive 1.8s infinite ease-in-out;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .camera-float {
+      animation: floatSlow 3.6s infinite ease-in-out;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .toast-enter {
+      animation: toastIn 0.24s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="cocoa-stripes min-h-screen flex flex-col">
+  <!-- แถบแจ้งเตือน Toast มุมขวาล่าง (ใช้แทน alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- โมดอลใบสรุปการจองคิว (Receipt Modal) สำหรับคัดลอกส่งลูกค้า -->
+  <div id="receipt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-xs p-4">
+    <div class="ice-blue-card rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 text-[#46250f] relative">
+      <div class="flex items-center justify-between border-b border-[#b6d3f0] pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🍒</span>
+          <div>
+            <h3 class="font-vintage font-bold text-xl text-[#5a3013]">Camre_ntal Receipt</h3>
+            <p class="text-[11px] text-[#6d4122]">ใบสรุปข้อมูลการจองคิวเช่ากล้อง Canon IXY 31S</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="close-receipt-btn"
+          class="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#5a3013] font-bold text-sm flex items-center justify-center cursor-pointer border border-[#b6d3f0]"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-white/90 border border-[#b6d3f0] p-3.5 text-xs space-y-1.5" id="receipt-visual-card"></div>
+
+      <div>
+        <label for="receipt-copy-textarea" class="block text-[11px] font-bold text-[#5a3013] mb-1">
+          ข้อความพร้อมส่งในแชท (IG / LINE):
+        </label>
+        <textarea
+          id="receipt-copy-textarea"
+          readonly
+          rows="7"
+          class="w-full rounded-2xl border-2 border-[#b6d3f0] bg-white p-3 text-xs text-[#46250f] leading-relaxed focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button
+          type="button"
+          id="copy-receipt-action-btn"
+          class="ribbon-btn flex-1 py-2.5 px-4 rounded-2xl bg-[#5a3013] hover:bg-[#42220c] text-[#ebf5fe] font-bold text-xs sm:text-sm shadow-md cursor-pointer flex items-center justify-center gap-1.5"
+        >
+          <span>📋</span>
+          <span>คัดลอกสรุปการจองส่งลูกค้า</span>
+        </button>
+        <button
+          type="button"
+          id="close-receipt-footer-btn"
+          class="ribbon-btn py-2.5 px-4 rounded-2xl bg-white hover:bg-[#f4f9fe] text-[#5a3013] border border-[#b6d3f0] font-semibold text-xs sm:text-sm cursor-pointer"
+        >
+          ปิด
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- โมดอลตั้งค่า Firebase Realtime Database URL และดู Rules -->
+  <div id="db-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-xs p-4">
+    <div class="ice-blue-card rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 text-[#46250f]">
+      <div class="flex items-center justify-between border-b border-[#b6d3f0] pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🔥</span>
+          <h3 class="font-bold text-base sm:text-lg text-[#46250f]">ตั้งค่า Firebase Realtime Database (camerantal)</h3>
+        </div>
+        <button
+          type="button"
+          id="close-db-modal-btn"
+          class="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#46250f] font-bold text-sm flex items-center justify-center cursor-pointer border border-[#b6d3f0]"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <label for="rtdb-url-input" class="block font-bold text-[#46250f]">
+          Realtime Database URL ของโปรเจกต์ camerantal:
+        </label>
+        <input
+          type="text"
+          id="rtdb-url-input"
+          class="w-full rounded-2xl border-2 border-[#b6d3f0] bg-white px-3 py-2 text-xs font-mono text-[#46250f] focus:outline-none focus:border-[#5a3013]"
+        />
+        <div class="flex flex-wrap gap-1.5 pt-0.5">
+          <button
+            type="button"
+            data-preset-url="https://camerantal-default-rtdb.asia-southeast1.firebasedatabase.app"
+            class="ribbon-btn px-2.5 py-1 rounded-full bg-white hover:bg-[#f4f9fe] border border-[#b6d3f0] text-[11px] font-semibold cursor-pointer"
+          >
+            โซน Singapore (asia-southeast1)
+          </button>
+          <button
+            type="button"
+            data-preset-url="https://camerantal-default-rtdb.firebaseio.com"
+            class="ribbon-btn px-2.5 py-1 rounded-full bg-white hover:bg-[#f4f9fe] border border-[#b6d3f0] text-[11px] font-semibold cursor-pointer"
+          >
+            โซน US (firebaseio.com)
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-[#46250f]">ตัวอย่าง Realtime Database Rules (คัดลอกไปวางในแท็บ Rules):</span>
+          <button
+            type="button"
+            id="copy-rules-btn"
+            class="text-[11px] font-bold text-[#5a3013] underline cursor-pointer"
+          >
+            📋 คัดลอก Rules
+          </button>
+        </div>
+        <textarea
+          id="rtdb-rules-box"
+          readonly
+          rows="8"
+          class="w-full rounded-2xl border-2 border-[#7a4926] bg-[#2a1508] text-[#ebf5fe] font-mono p-3 text-xs leading-relaxed focus:outline-none"
+        >{
+  "rules": {
+    "camre_ntal_ixy31s": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}</textarea>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <button
+          type="button"
+          id="save-rtdb-url-btn"
+          class="ribbon-btn flex-1 py-2.5 px-4 rounded-2xl bg-[#5a3013] hover:bg-[#42220c] text-[#ebf5fe] font-bold text-xs sm:text-sm shadow-md cursor-pointer"
+        >
+          บันทึก URL และเชื่อมต่อใหม่
+        </button>
+        <button
+          type="button"
+          id="close-db-footer-btn"
+          class="ribbon-btn py-2.5 px-4 rounded-2xl bg-white hover:bg-[#f4f9fe] text-[#46250f] border border-[#b6d3f0] font-semibold text-xs sm:text-sm cursor-pointer"
+        >
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- โมดอลจัดการรูปกล้อง (อัปโหลดรูปชั่วคราวหรือใส่ URL รูปภาพ) -->
+  <div id="photo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-xs p-4">
+    <div class="ice-blue-card rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 text-[#46250f]">
+      <div class="flex items-center justify-between border-b border-[#b6d3f0] pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📸</span>
+          <h3 class="font-bold text-base text-[#46250f]">เปลี่ยน/พรีวิวรูปกล้อง Canon IXY 31S</h3>
+        </div>
+        <button
+          type="button"
+          id="close-photo-modal-btn"
+          class="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#46250f] font-bold text-sm flex items-center justify-center cursor-pointer border border-[#b6d3f0]"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs text-[#61381b] leading-relaxed">
+        ระบบจะดึงไฟล์ชื่อ <code class="bg-white px-1.5 py-0.5 rounded font-bold">camera.jpg</code> หรือ <code class="bg-white px-1.5 py-0.5 rounded font-bold">camera.png</code> ในโฟลเดอร์เดียวกับ <code class="bg-white px-1.5 py-0.5 rounded">index.html</code> ให้อัตโนมัติ (หากยังไม่มีไฟล์จะแสดงภาพวาด Canon IXY 31S สีชมพูเมทัลลิก) หรือคุณสามารถเลือกรูปจากเครื่อง/ใส่ลิงก์ด้านล่างได้ครับ:
+      </p>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-[#46250f] mb-1">1. เลือกไฟล์รูปจากเครื่อง (พรีวิวทันที):</label>
+          <input
+            type="file"
+            id="camera-file-input"
+            accept="image/*"
+            class="w-full rounded-2xl border-2 border-[#b6d3f0] bg-white p-2 text-xs text-[#46250f] cursor-pointer"
+          />
+        </div>
+
+        <div>
+          <label for="camera-url-input" class="block font-bold text-[#46250f] mb-1">2. หรือวางลิงก์รูปภาพ (Image URL):</label>
+          <div class="flex gap-2">
+            <input
+              type="url"
+              id="camera-url-input"
+              placeholder="https://example.com/canon-ixy-31s.jpg"
+              class="flex-1 rounded-2xl border-2 border-[#b6d3f0] bg-white px-3 py-2 text-xs text-[#46250f] focus:outline-none focus:border-[#5a3013]"
+            />
+            <button
+              type="button"
+              id="apply-camera-url-btn"
+              class="ribbon-btn px-3.5 py-2 rounded-2xl bg-[#5a3013] text-[#ebf5fe] font-bold text-xs cursor-pointer"
+            >
+              ใช้ลิงก์นี้
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-[#b6d3f0]">
+        <button
+          type="button"
+          id="reset-camera-photo-btn"
+          class="text-xs font-bold text-rose-700 hover:underline cursor-pointer"
+        >
+          รีเซ็ตกลับเป็นค่าเริ่มต้น (camera.jpg / SVG)
+        </button>
+        <button
+          type="button"
+          id="done-photo-modal-btn"
+          class="ribbon-btn px-4 py-2 rounded-2xl bg-white border border-[#b6d3f0] font-bold text-xs text-[#46250f] cursor-pointer"
+        >
+          เสร็จสิ้น
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ส่วนหัว (Header) -->
+  <header class="sticky top-0 z-40 bg-[#3a1d0b]/95 backdrop-blur-md border-b-2 border-[#d8b496] shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-[#ebf5fe] border-2 border-[#d8b496] flex items-center justify-center shadow-inner shrink-0 text-xl">
+              🎀
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-vintage italic font-bold text-2xl text-[#ebf5fe] tracking-wide">Camre_ntal</span>
+                <span class="font-cute text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#ebf5fe] text-[#5a3013] border border-[#b6d3f0]">
+                  🍒 winter is coming ❄️
+                </span>
+              </div>
+              <p class="text-xs text-[#edd8c6]">
+                Canon IXY 31S ชมพูเมทัลลิก · เรท <span class="font-bold text-[#ebf5fe]">1 / 2 / 3 / 5 / 7 DAY</span> · จองคิวเรียลไทม์
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="#booking-section"
+            class="md:hidden ribbon-btn inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#ebf5fe] text-[#5a3013] text-xs font-bold shadow-md"
+          >
+            <span>จองคิว</span>
+            <span>🍒</span>
+          </a>
+        </div>
+
+        <!-- แถบสถานะ Firebase Realtime Database & ปุ่มตั้งค่า -->
+        <div class="flex flex-wrap items-center justify-between md:justify-end gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-[#693b1c]">
+          <div id="sync-status-pill" class="flex items-center gap-2 bg-[#ebf5fe] border border-[#b6d3f0] px-3 py-1.5 rounded-full">
+            <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 live-dot"></span>
+            <span id="sync-status-label" class="text-xs font-bold text-[#46250f]">กำลังเชื่อม Firebase...</span>
+            <span class="text-[11px] text-[#6d4122] hidden sm:inline">• อัปเดต:</span>
+            <span id="last-sync-time" class="text-[11px] font-bold text-[#5a3013]">--:--:--</span>
+          </div>
+
+          <button
+            type="button"
+            id="open-db-settings-btn"
+            class="ribbon-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#ebf5fe] hover:bg-white text-[#5a3013] border border-[#b6d3f0] text-xs font-bold cursor-pointer"
+          >
+            <span>🔥</span>
+            <span>DB / Rules</span>
+          </button>
+
+          <button
+            type="button"
+            id="open-photo-settings-btn"
+            class="ribbon-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#d8b496] hover:bg-[#e7c7ac] text-[#3a1d0b] text-xs font-bold cursor-pointer"
+          >
+            <span>🖼️</span>
+            <span>รูปกล้อง</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- แถบแจ้งเตือนกรณี Realtime Database ยังไม่ได้เปิดใช้งานหรือติด Rules -->
+      <div id="rtdb-alert-banner" class="hidden mt-2.5 rounded-2xl bg-amber-100 border border-amber-400 px-3.5 py-2 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span>⚠️</span>
+          <span id="rtdb-alert-text">กำลังซิงค์ผ่านโหมดสำรองในเบราว์เซอร์ (ตรวจสอบว่าเปิดใช้งาน Realtime Database และตั้ง Rules ในโปรเจกต์ camerantal แล้ว)</span>
+        </div>
+        <button
+          type="button"
+          id="banner-db-fix-btn"
+          class="ribbon-btn shrink-0 px-3 py-1 rounded-xl bg-[#5a3013] text-[#ebf5fe] font-bold text-[11px] cursor-pointer"
+        >
+          ตั้งค่า URL / Rules
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- เนื้อหาหลัก -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-7 flex-1">
+    <!-- แบนเนอร์โชว์กล้อง Canon IXY 31S และป้ายราคา Camre_ntal -->
+    <section class="ice-blue-card rounded-[2rem] p-5 sm:p-7 relative text-[#46250f]">
+      <!-- ของตกแต่งมุมการ์ด: เชอร์รี่ โบว์ เกล็ดหิมะ -->
+      <div class="hidden sm:flex items-center gap-1.5 absolute top-4 right-6 text-lg select-none opacity-85">
+        <span>🎀</span><span>❄️</span><span>🍒</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- ฝั่งซ้าย (7 คอลัมน์): ป้ายราคา & สรุปคิวสด -->
+        <div class="lg:col-span-7 space-y-3.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-[#5a3013]">
+            <span class="px-3 py-1 rounded-full bg-white/90 border border-[#b6d3f0]">🍒 Camre_ntal</span>
+            <span class="font-cute px-3 py-1 rounded-full bg-white/90 border border-[#b6d3f0]">❄️ winter is coming</span>
+            <span class="px-3 py-1 rounded-full bg-pink-100 text-pink-900 border border-pink-300">ชมพูเมทัลลิก</span>
+          </div>
+
+          <div>
+            <h1 class="font-vintage text-3xl sm:text-5xl font-bold text-[#5a3013] leading-tight">
+              Camera <span class="italic font-semibold">Rental Price</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-[#5f3618] mt-1.5 leading-relaxed">
+              เช่ากล้องดิจิตอล <strong>Canon IXY 31S</strong> สีชมพูเมทัลลิกสุดละมุน เลนส์สว่าง F2.0 ถ่ายรูปติดแฟลชผิวสวยฉ่ำ เช็กคิวว่างและจองคิวออนไลน์เรียลไทม์ผ่าน <strong>Firebase Realtime Database (camerantal)</strong> ครับ
+            </p>
+          </div>
+
+          <!-- ป้ายราคา 1 / 2 / 3 / 5 / 7 DAY -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <button type="button" data-quick-days="1" class="ribbon-btn rounded-2xl bg-white/90 hover:bg-white border border-[#b6d3f0] px-3 py-2.5 text-center cursor-pointer">
+              <div class="font-vintage text-base font-bold text-[#5a3013]">1 DAY</div>
+              <div class="font-vintage text-xl font-bold text-[#46250f]">250.-</div>
+            </button>
+            <button type="button" data-quick-days="2" class="ribbon-btn rounded-2xl bg-white hover:bg-[#f7fbff] border-2 border-[#8c5832] px-3 py-2.5 text-center cursor-pointer shadow-xs">
+              <div class="font-vintage text-base font-bold text-[#5a3013]">2 DAY</div>
+              <div class="font-vintage text-xl font-bold text-[#46250f]">400.-</div>
+            </button>
+            <button type="button" data-quick-days="3" class="ribbon-btn rounded-2xl bg-white hover:bg-[#f7fbff] border-2 border-[#8c5832] px-3 py-2.5 text-center cursor-pointer shadow-xs">
+              <div class="font-vintage text-base font-bold text-[#5a3013]">3 DAY</div>
+              <div class="font-vintage text-xl font-bold text-[#46250f]">500.-</div>
+            </button>
+            <button type="button" data-quick-days="5" class="ribbon-btn rounded-2xl bg-white/90 hover:bg-white border border-[#b6d3f0] px-3 py-2.5 text-center cursor-pointer">
+              <div class="font-vintage text-base font-bold text-[#5a3013]">5 DAY</div>
+              <div class="font-vintage text-xl font-bold text-[#46250f]">600.-</div>
+            </button>
+            <button type="button" data-quick-days="7" class="ribbon-btn col-span-2 sm:col-span-1 rounded-2xl bg-white/90 hover:bg-white border border-[#b6d3f0] px-3 py-2.5 text-center cursor-pointer">
+              <div class="font-vintage text-base font-bold text-[#5a3013]">7 DAY</div>
+              <div class="font-vintage text-xl font-bold text-[#46250f]">800.-</div>
+            </button>
+          </div>
+
+          <!-- แถบสถิติเรียลไทม์ + ปุ่มคัดลอกป้ายราคา -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex items-center gap-2.5 text-xs">
+              <div class="bg-white/90 border border-[#b6d3f0] rounded-2xl px-3.5 py-2">
+                <span class="text-[#6d4122]">คิวทั้งหมด: </span>
+                <strong id="stat-total-queues" class="text-[#5a3013] text-sm">0</strong>
+              </div>
+              <div class="bg-white/90 border border-[#b6d3f0] rounded-2xl px-3.5 py-2">
+                <span class="text-[#6d4122]">สถานะวันที่เลือก: </span>
+                <strong id="stat-selected-day-badge" class="text-emerald-700 text-sm">ว่างพร้อมจอง</strong>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="copy-rate-card-btn"
+              class="ribbon-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#5a3013] hover:bg-[#42220c] text-[#ebf5fe] font-bold text-xs shadow-sm cursor-pointer"
+            >
+              <span>📋</span>
+              <span>คัดลอกป้ายราคาส่งลูกค้า</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ฝั่งขวา (5 คอลัมน์): กรอบแสดงรูปภาพกล้อง Canon IXY 31S ขนาดใหญ่ชัดเจน -->
+        <div class="lg:col-span-5 rounded-3xl bg-white/95 border-2 border-[#b6d3f0] p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-[#5a3013] flex items-center gap-1.5">
+              <span>📷</span>
+              <span>Canon IXY 31S</span>
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-900 border border-pink-300 font-bold text-[11px]">
+              ชมพูเมทัลลิก • 12.1 MP
+            </span>
+          </div>
+
+          <!-- พื้นที่แสดงรูปกล้องหลัก (ดึง camera.jpg / camera.png หรือภาพวาด SVG สำรองอัตโนมัติ) -->
+          <div id="hero-camera-showcase" class="w-full h-52 sm:h-56 rounded-2xl bg-gradient-to-b from-[#fdf6f8] to-[#f2f8fe] border border-[#dcebfa] flex items-center justify-center p-3 overflow-hidden relative">
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-[#653b1c] pt-1 border-t border-[#e2eef9]">
+            <span>✨ F2.0 Bright Lens • Touchscreen</span>
+            <button
+              type="button"
+              id="hero-change-photo-link"
+              class="font-bold text-[#5a3013] hover:underline cursor-pointer"
+            >
+              🖼️ เปลี่ยนรูปกล้อง
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ตารางปฏิทินไทม์ไลน์ 14 วันข้างหน้า -->
+    <section class="vintage-panel rounded-3xl p-5 sm:p-6 space-y-4 text-[#46250f]">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#bdd9f4] pb-3.5">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[#46250f] flex items-center gap-2">
+            <span>🗓️</span>
+            <span>ปฏิทินเช็กคิวว่าง Canon IXY 31S (14 วันข้างหน้า)</span>
+          </h2>
+          <p class="text-xs text-[#653b1c] mt-0.5">
+            แตะที่ช่อง <strong class="text-emerald-700">"ว่าง"</strong> เพื่อเลือกวันรับกล้องเข้าฟอร์มจองคิวได้ทันที
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+            <span>ว่างพร้อมจอง</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300">
+            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+            <span>ติดคิวแล้ว</span>
+          </span>
+          <div class="flex items-center gap-1">
+            <button type="button" id="cal-prev-btn" class="ribbon-btn px-2.5 py-1 rounded-xl bg-white border border-[#b6d3f0] cursor-pointer">‹ ก่อนหน้า</button>
+            <button type="button" id="cal-today-btn" class="ribbon-btn px-2.5 py-1 rounded-xl bg-[#5a3013] text-[#ebf5fe] cursor-pointer">วันนี้</button>
+            <button type="button" id="cal-next-btn" class="ribbon-btn px-2.5 py-1 rounded-xl bg-white border border-[#b6d3f0] cursor-pointer">ถัดไป ›</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="calendar-14days-grid" class="grid grid-cols-2 sm:grid-cols-7 gap-2"></div>
+    </section>
+
+    <!-- ส่วนฟอร์มจองคิว (ซ้าย) และ กระดานคิว + ฟีดเรียลไทม์ (ขวา) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- คอลัมน์ซ้าย (5 คอลัมน์): ฟอร์มจองคิว -->
+      <section id="booking-section" class="lg:col-span-5 vintage-panel rounded-3xl p-5 sm:p-6 space-y-4 text-[#46250f]">
+        <div class="flex items-center justify-between border-b border-[#bdd9f4] pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-[#46250f] flex items-center gap-2">
+              <span>🍒</span>
+              <span>ฟอร์มจองคิวเช่ากล้อง</span>
+            </h2>
+            <p class="text-xs text-[#653b1c]">ตรวจเช็กวันชนและคำนวณราคาอัตโนมัติ</p>
+          </div>
+          <span class="font-cute text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-[#b6d3f0] text-[#5a3013]">
+            Canon IXY 31S
+          </span>
+        </div>
+
+        <!-- การ์ดพรีวิวรูปกล้องข้างฟอร์มจอง -->
+        <div class="rounded-2xl bg-white/95 border border-[#b6d3f0] p-3 flex items-center gap-3">
+          <div id="form-mini-camera-preview" class="w-28 h-20 rounded-xl bg-[#fdf6f8] border border-[#e2eef9] flex items-center justify-center p-1.5 shrink-0 overflow-hidden"></div>
+          <div class="text-xs space-y-1">
+            <div class="font-bold text-[#5a3013]">Canon IXY 31S (ชมพูเมทัลลิก)</div>
+            <div class="text-[11px] text-[#653b1c]">อุปกรณ์ครบ: ตัวกล้อง + แบตเตอรี่ + เมมโมรี่การ์ด + สายคล้อง + ตัวอ่านการ์ด</div>
+            <div class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-900">
+              ถ่ายสวยผิวละมุน ❄️
+            </div>
+          </div>
+        </div>
+
+        <form id="booking-form" class="space-y-3.5">
+          <!-- เลือกแพ็กเกจจำนวนวัน -->
+          <div>
+            <label class="block text-xs font-bold text-[#46250f] mb-1.5">
+              จำนวนวันเช่า (1 / 2 / 3 / 5 / 7 DAY หรือกำหนดเอง) *
+            </label>
+            <div id="duration-chips" class="grid grid-cols-3 gap-2"></div>
+            <div id="custom-days-wrapper" class="hidden mt-2 flex items-center gap-2">
+              <label for="custom-days-input" class="text-xs font-semibold text-[#5a3013]">ระบุจำนวนวัน:</label>
+              <input
+                type="number"
+                id="custom-days-input"
+                min="1"
+                max="30"
+                value="4"
+                class="w-24 rounded-xl border-2 border-[#b6d3f0] bg-white px-3 py-1.5 text-xs font-bold text-[#46250f] focus:outline-none focus:border-[#5a3013]"
+              />
+              <span class="text-xs text-[#653b1c]">วัน</span>
+            </div>
+          </div>
+
+          <!-- วันที่รับกล้อง & วันที่คืนกล้อง -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="start-date-input" class="block text-xs font-bold text-[#46250f] mb-1">
+                วันที่รับกล้อง *
+              </label>
+              <input
+                type="date"
+                id="start-date-input"
+                required
+                class="w-full rounded-2xl border-2 border-[#b6d3f0] bg-white px-3 py-2 text-xs sm:text-sm text-[#46250f] focus:outline-none focus:border-[#5a3013]"
+              />
+            </div>
+            <div>
+              <label for="end-date-input" class="block text-xs font-bold text-[#46250f] mb-1">
+                วันที่คืนกล้อง (อัตโนมัติ)
+              </label>
+              <input
+                type="date"
+                id="end-date-input"
+                readonly
+                class="w-full rounded-2xl border-2 border-[#d3e5f7] bg-white/75 px-3 py-2 text-xs sm:text-sm font-bold text-[#5a3013] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- กล่องแจ้งผลการเช็กวันชน (Overlap Checker) -->
+          <div id="overlap-checker-box" class="rounded-2xl border-2 p-3 text-xs"></div>
+
+          <!-- ช่วงเวลารับ-คืน -->
+          <div>
+            <label for="pickup-time-input" class="block text-xs font-bold text-[#46250f] mb-1">
+              ช่วงเวลานัดรับ – คืนกล้อง
+            </label>
+            <input
+              type="text"
+              id="pickup-time-input"
+              placeholder="เช่น รับ 11:00 น. / คืน 19:00 น."
+              class="w-full rounded-2xl border-2 border-[#b6d3f0] bg-white px-3.5 py-2 text-xs sm:text-sm text-[#46250f] focus:outline-none focus:border-[#5a3013]"
+            />
+          </div>
+
+          <!-- จุดนัดรับ-คืนกล้อง (กำหนดเองได้) -->
+          <div>
+            <label for="pickup-spot-input" class="block text-xs font-bold text-[#46250f] mb-1">
+              จุดนัดรับ-คืนกล้อง (เลือกด่วนหรือพิมพ์กำหนดเอง) *
+            </label>
+            <input
+              type="text"
+              id="pickup-spot-input"
+              required
+              placeholder="พิมพ์จุดนัดรับที่สะดวก เช่น มอรังสิต, สยาม, ส่งแมสฯ..."
+              class="w-full rounded-2xl border-2 border-[#b6d3f0] bg-white px-3.5 py-2 text-xs sm:text-sm text-[#46250f] focus:outline-none focus:border-[#5a3013]"
+            />
+            <div class="flex flex-wrap gap-1.5 mt-1.5">
+              <button type="button" data-spot-preset="มอรังสิต" class="ribbon-btn px-2.5 py-1 rounded-full bg-white hover:bg-[#f4f9fe] border border-[#b6d3f0] text-[11px] font-semibold cursor-pointer">+ มอรังสิต</button>
+              <button type="button" data-spot-preset="สยาม / BTS" class="ribbon-btn px-2.5 py-1 rounded-full bg-white hover:bg-[#f4f9fe] border border-[#b6d3f0] text-[11px] font-semibold cursor-pointer">+ สยาม / BTS</button>
+              <button type="button" data-spot-preset="ส่งแมสเซ็นเจอร์ (Grab/Lalamove)" class="ribbon-btn px-2.5 py-1 rounded-full bg-white hover:bg-[#f4f9fe] border border-[#b6d3f0] text-[11px] font-semibold cursor-pointer">+ ส่งแมสฯ</button>
+              <button type="button" data-spot-preset="ส่งพัสดุ EMS / Flash" class="ribbon-btn px-2.5 py-1 rounded-full bg-white hover:bg-[#f4f9fe] border border-[#b6d3f0] text-[11px] font-semibold cursor-pointer">+ ส่งพัสดุ</button>
+            </div>
+          </div>
+
+          <!-- ชื่อลูกค้า & IG / Line -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="customer-name-input" class="block text-xs font-bold text-[#46250f] mb-1">
+                ชื่อผู้จอง *
+              </label>
+              <input
+                type="text"
+                id="customer-name-input"
+                required
+                placeholder="เช่น น้องใบข้าว"
+                class="w-full rounded-2xl border-2 border-[#b6d3f0] bg-white px-3.5 py-2 text-xs sm:text-sm text-[#46250f] focus:outline-none focus:border-[#5a3013]"
+              />
+            </div>
+            <div>
+              <label for="customer-contact-input" class="block text-xs font-bold text-[#46250f] mb-1">
+                IG / Line / เบอร์ติดต่อ *
+              </label>
+              <input
+                type="text"
+                id="customer-contact-input"
+                required
+                placeholder="เช่น @baikhaw / 08x-xxx-xxxx"
+                class="w-full rounded-2xl border-2 border-[#b6d3f0] bg-white px-3.5 py-2 text-xs sm:text-sm text-[#46250f] focus:outline-none focus:border-[#5a3013]"
+              />
+            </div>
+          </div>
+
+          <!-- หมายเหตุเพิ่มเติม -->
+          <div>
+            <label for="booking-note-input" class="block text-xs font-bold text-[#46250f] mb-1">
+              หมายเหตุเพิ่มเติม (ถ้ามี)
+            </label>
+            <textarea
+              id="booking-note-input"
+              rows="2"
+              placeholder="เช่น ขอรับตัวอ่านการ์ด Type-C เพิ่มค่ะ"
+              class="w-full rounded-2xl border-2 border-[#b6d3f0] bg-white px-3.5 py-2 text-xs sm:text-sm text-[#46250f] focus:outline-none focus:border-[#5a3013]"
+            ></textarea>
+          </div>
+
+          <!-- สรุปยอดค่าเช่า -->
+          <div class="rounded-2xl bg-white/95 border-2 border-[#b6d3f0] p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-[#653b1c]">ยอดค่าเช่ารวม (Camre_ntal)</div>
+              <div id="price-breakdown-text" class="text-xs font-bold text-[#46250f] mt-0.5"></div>
+            </div>
+            <div id="total-price-text" class="font-vintage text-2xl sm:text-3xl font-bold text-[#5a3013]">400.-</div>
+          </div>
+
+          <button
+            type="submit"
+            id="submit-queue-btn"
+            class="ribbon-btn w-full py-3 px-5 rounded-2xl bg-[#5a3013] hover:bg-[#42220c] text-[#ebf5fe] font-bold text-sm shadow-lg cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>❄️</span>
+            <span>ยืนยันจองคิว Canon IXY 31S</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- คอลัมน์ขวา (7 คอลัมน์): กระดานคิวเรียลไทม์ & ฟีดกิจกรรม -->
+      <div class="lg:col-span-7 space-y-6">
+        <!-- กระดานจัดการคิวเรียลไทม์ -->
+        <section class="vintage-panel rounded-3xl p-5 sm:p-6 space-y-4 text-[#46250f]">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#bdd9f4] pb-3.5">
+            <div>
+              <h2 class="text-lg font-bold text-[#46250f] flex items-center gap-2">
+                <span>📋</span>
+                <span>กระดานคิวเช่ากล้องเรียลไทม์</span>
+              </h2>
+              <p class="text-xs text-[#653b1c]">
+                ซิงค์สดกับ Firebase Realtime Database · เปลี่ยนสถานะหรือกดดูใบสรุปคิวได้ทันที
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <select
+                id="queue-status-filter"
+                class="rounded-xl border border-[#b6d3f0] bg-white px-3 py-1.5 text-xs font-bold text-[#46250f] focus:outline-none"
+              >
+                <option value="ACTIVE">คิวที่กำลังดำเนินการ</option>
+                <option value="ALL">ทั้งหมด</option>
+                <option value="รอยืนยัน">รอยืนยัน</option>
+                <option value="มัดจำแล้ว/ยืนยันคิว">มัดจำแล้ว/ยืนยันคิว</option>
+                <option value="กำลังเช่า">กำลังเช่า</option>
+                <option value="คืนกล้องแล้ว">คืนกล้องแล้ว</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="queue-list-container" class="space-y-3"></div>
+        </section>
+
+        <!-- ฟีดความเคลื่อนไหวเรียลไทม์ -->
+        <section class="vintage-panel rounded-3xl p-5 sm:p-6 space-y-3 text-[#46250f]">
+          <div class="flex items-center justify-between border-b border-[#bdd9f4] pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 live-dot"></span>
+              <h2 class="text-base font-bold text-[#46250f]">ฟีดความเคลื่อนไหวล่าสุด (Live Feed)</h2>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-[#b6d3f0] text-[#5a3013]">
+              camerantal
+            </span>
+          </div>
+
+          <div id="live-feed-container" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ส่วนท้าย (Footer) -->
+  <footer class="mt-10 border-t-2 border-[#d8b496] bg-[#3a1d0b] text-[#ebf5fe]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="font-vintage italic font-bold text-xl">Camre_ntal</span>
+        <span class="font-cute text-[#edd8c6]">• winter is coming ❄️</span>
+      </div>
+      <div class="text-[#edd8c6] text-center sm:text-right">
+        Canon IXY 31S ชมพูเมทัลลิก • เชื่อมต่อ Firebase Realtime Database (<strong class="text-[#ebf5fe]">camerantal</strong>)
+      </div>
+    </div>
+  </footer>
+
+  <!-- เชื่อมต่อ Firebase Modular SDK v11.6.1 ผ่าน CDN -->
+  <script type="module">
+    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      onValue,
+      set,
+      update,
+      remove,
+      off
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    // =========================================================================
+    // 1. ค่าเชื่อมต่อ Firebase ของโปรเจกต์ camerantal
+    // =========================================================================
+    const DEFAULT_RTDB_URL = "https://camerantal-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const RTDB_URL_STORAGE_KEY = "camre_ntal_rtdb_url_v1";
+
+    function getSavedDatabaseURL() {
+      try {
+        return localStorage.getItem(RTDB_URL_STORAGE_KEY) || DEFAULT_RTDB_URL;
+      } catch {
+        return DEFAULT_RTDB_URL;
+      }
+    }
+
+    const baseFirebaseConfig = {
+      apiKey: "AIzaSyBEZBXImAEYRrucpH1BcJ4WiB83Q9pBSkk",
+      authDomain: "camerantal.firebaseapp.com",
+      databaseURL: getSavedDatabaseURL(),
+      projectId: "camerantal",
+      storageBucket: "camerantal.firebasestorage.app",
+      messagingSenderId: "413028691611",
+      appId: "1:413028691611:web:984cb9fba8dd6051cfe03e",
+      measurementId: "G-0P7Q8L3ZK0"
+    };
+
+    const PATH_BOOKINGS = "camre_ntal_ixy31s/bookings";
+    const PATH_FEEDS = "camre_ntal_ixy31s/feeds";
+
+    const LOCAL_BOOKINGS_KEY = "camre_ntal_camerantal_bookings_v1";
+    const LOCAL_FEEDS_KEY = "camre_ntal_camerantal_feeds_v1";
+    const CUSTOM_PHOTO_KEY = "camre_ntal_custom_camera_photo_v1";
+    const BROADCAST_CHANNEL_NAME = "camre_ntal_camerantal_realtime_sync";
+
+    const broadcastChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(BROADCAST_CHANNEL_NAME) : null;
+
+    let firebaseApp = null;
+    let rtdb = null;
+    let activeBookingsRef = null;
+    let activeFeedsRef = null;
+
+    // =========================================================================
+    // 2. ข้อมูลแพ็กเกจราคาและสถานะคิวของร้าน Camre_ntal
+    // =========================================================================
+    const PACKAGE_RATES = {
+      1: 250,
+      2: 400,
+      3: 500,
+      5: 600,
+      7: 800
+    };
+
+    const STATUS_OPTIONS = [
+      { value: "รอยืนยัน", badge: "bg-amber-100 text-amber-900 border-amber-300" },
+      { value: "มัดจำแล้ว/ยืนยันคิว", badge: "bg-sky-100 text-sky-900 border-sky-300" },
+      { value: "กำลังเช่า", badge: "bg-pink-100 text-pink-900 border-pink-300" },
+      { value: "คืนกล้องแล้ว", badge: "bg-emerald-100 text-emerald-900 border-emerald-300" }
+    ];
+
+    // คำนวณราคาที่คุ้มค่าที่สุดสำหรับจำนวนวันใดๆ
+    function calculateRentalPrice(days) {
+      const d = Math.max(1, Math.floor(Number(days) || 1));
+      if (PACKAGE_RATES[d]) {
+        return {
+          total: PACKAGE_RATES[d],
+          detail: `แพ็กเกจ ${d} DAY (${PACKAGE_RATES[d]}.-)`
+        };
+      }
+      if (d === 4) {
+        // 3 DAY (500) + 1 DAY (100 ส่วนเพิ่ม) = 550.- (คุ้มกว่า 3+1=750)
+        return {
+          total: 550,
+          detail: `แพ็กเกจ 3 DAY (500.-) + เพิ่ม 1 วัน (50.-)`
+        };
+      }
+      if (d === 6) {
+        // 5 DAY (600) + เพิ่ม 1 วัน (100.-) = 700.-
+        return {
+          total: 700,
+          detail: `แพ็กเกจ 5 DAY (600.-) + เพิ่ม 1 วัน (100.-)`
+        };
+      }
+      const weeks = Math.floor(d / 7);
+      const rem = d % 7;
+      const remPrice = rem === 0 ? 0 : calculateRentalPrice(rem).total;
+      const total = weeks * 800 + remPrice;
+      return {
+        total,
+        detail: `${weeks} สัปดาห์ (${weeks * 800}.-)${rem > 0 ? ` + ${rem} วัน (${remPrice}.-)` : ""}`
+      };
+    }
+
+    // =========================================================================
+    // 3. ฟังก์ชันจัดการวันที่ (YYYY-MM-DD)
+    // =========================================================================
+    function formatISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(isoStr, offset) {
+      const [y, m, d] = isoStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + offset);
+      return formatISO(dt);
+    }
+
+    function formatThaiDate(isoStr) {
+      if (!isoStr) return "-";
+      const [y, m, d] = isoStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString("th-TH", {
+        day: "numeric",
+        month: "short",
+        year: "2-digit"
+      });
+    }
+
+    function getDayParts(isoStr) {
+      const [y, m, d] = isoStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const daysTh = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+      const monthsTh = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+      return {
+        weekday: daysTh[dt.getDay()],
+        day: d,
+        month: monthsTh[dt.getMonth()]
+      };
+    }
+
+    function nowTimeStr() {
+      return new Date().toLocaleTimeString("th-TH", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function isRangeOverlap(startA, endA, startB, endB) {
+      return startA <= endB && endA >= startB;
+    }
+
+    // =========================================================================
+    // 4. ระบบจัดการรูปภาพกล้อง Canon IXY 31S (camera.jpg -> camera.png -> SVG)
+    // =========================================================================
+    function getMetallicPinkIXY31SSVG(sizeClass = "w-full h-full") {
+      const uid = "ixy31s_" + Math.random().toString(36).slice(2, 7);
+      return `
+        <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid meet" class="${sizeClass} camera-float select-none" role="img" aria-label="Canon IXY 31S ชมพูเมทัลลิก">
+          <defs>
+            <linearGradient id="bodyPink-${uid}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f5d4da"/>
+              <stop offset="35%" stop-color="#e3b3bc"/>
+              <stop offset="70%" stop-color="#c8909b"/>
+              <stop offset="100%" stop-color="#9c6872"/>
+            </linearGradient>
+            <linearGradient id="topChampagne-${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fce8ec"/>
+              <stop offset="100%" stop-color="#dcaeb7"/>
+            </linearGradient>
+            <linearGradient id="ringSilver-${uid}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="45%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#475569"/>
+            </linearGradient>
+            <linearGradient id="glassLens-${uid}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="55%" stop-color="#0f172a"/>
+              <stop offset="100%" stop-color="#0f766e"/>
+            </linearGradient>
+          </defs>
+
+          <!-- เงาใต้ตัวกล้อง -->
+          <ellipse cx="182" cy="168" rx="124" ry="8.5" fill="#5a3013" opacity="0.2"/>
+
+          <!-- ของตกแต่งวินเทจ: โบว์ เชอร์รี่ เกล็ดหิมะ -->
+          <g transform="translate(24, 20)">
+            <path d="M10 10 L2 4 L2 16 Z" fill="#f9a8d4" stroke="#6e424a" stroke-width="1.2"/>
+            <path d="M10 10 L18 4 L18 16 Z" fill="#f9a8d4" stroke="#6e424a" stroke-width="1.2"/>
+            <circle cx="10" cy="10" r="3" fill="#be123c"/>
+          </g>
+          <g transform="translate(314, 150)">
+            <path d="M4 12 Q8 3 14 2" fill="none" stroke="#5a3013" stroke-width="1.5"/>
+            <circle cx="4" cy="13" r="4.2" fill="#e11d48" stroke="#6e424a" stroke-width="1.1"/>
+            <circle cx="13" cy="14" r="4.2" fill="#be123c" stroke="#6e424a" stroke-width="1.1"/>
+            <circle cx="2.7" cy="11.6" r="1.2" fill="#ffe4e6"/>
+          </g>
+          <g transform="translate(314, 22)" stroke="#653b1c" stroke-width="1.4" stroke-linecap="round">
+            <line x1="8" y1="1" x2="8" y2="15"/>
+            <line x1="1" y1="8" x2="15" y2="8"/>
+            <line x1="3" y1="3" x2="13" y2="13"/>
+            <line x1="13" y1="3" x2="3" y2="13"/>
+          </g>
+
+          <!-- ตัวกล้องทรงโค้งมนเพรียวบางสีชมพูเมทัลลิก -->
+          <path
+            d="M48 44 Q72 28 110 30 L306 36 Q326 37 328 58 L328 134 Q327 152 304 152 L106 146 Q62 144 42 114 Q30 94 34 68 Q37 52 48 44 Z"
+            fill="url(#bodyPink-${uid})"
+            stroke="#6e424a"
+            stroke-width="2.6"
+          />
+
+          <!-- ขอบบนสีแชมเปญพิงค์ -->
+          <path
+            d="M50 45 Q74 30 110 32 L305 38 Q321 39 325 51 L288 52 L108 45 Q74 44 50 45 Z"
+            fill="url(#topChampagne-${uid})"
+            opacity="0.92"
+          />
+
+          <!-- ปุ่มชัตเตอร์ด้านบน -->
+          <ellipse cx="96" cy="31" rx="16" ry="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.6"/>
+          <ellipse cx="96" cy="30" rx="10" ry="3.5" fill="#ffffff"/>
+
+          <!-- ไฟโฟกัส -->
+          <circle cx="136" cy="59" r="3.8" fill="#1e1b18"/>
+
+          <!-- โลโก้ Canon และชื่อรุ่น IXY 31S -->
+          <text x="74" y="80" fill="#ffffff" font-size="16" font-weight="700" font-family="Georgia, serif" letter-spacing="0.7">Canon</text>
+          <text x="98" y="102" fill="#4d252d" font-size="11.5" font-weight="800" letter-spacing="0.7">IXY 31S</text>
+          <text x="98" y="114" fill="#63323c" font-size="8" font-weight="700" letter-spacing="0.5">12.1 MEGA PIXELS</text>
+
+          <!-- แฟลชด้านขวาบน -->
+          <path d="M248 47 L304 50 Q310 50 310 56 L310 66 Q310 71 303 71 L248 68 Q242 67 242 61 L242 52 Q242 47 248 47 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+          <line x1="255" y1="50" x2="255" y2="68" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="266" y1="51" x2="266" y2="69" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="277" y1="51.5" x2="277" y2="69.5" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="288" y1="52" x2="288" y2="70" stroke="#cbd5e1" stroke-width="1.2"/>
+          <circle cx="262" cy="82" r="3.5" fill="#271418"/>
+
+          <!-- วงแหวนเลนส์โลหะเงิน -->
+          <circle cx="182" cy="102" r="46" fill="#2e191d" opacity="0.52"/>
+          <circle cx="182" cy="102" r="42" fill="url(#ringSilver-${uid})" stroke="#64748b" stroke-width="2.2"/>
+          <circle cx="182" cy="102" r="32" fill="#334155" stroke="#94a3b8" stroke-width="1.6"/>
+          <circle cx="182" cy="102" r="25" fill="#e2e8f0" stroke="#64748b" stroke-width="1.6"/>
+
+          <path id="lensArc-${uid}" d="M 160,102 A 22,22 0 1,1 204,102" fill="none"/>
+          <text font-size="4.6" font-weight="700" fill="#1e293b" letter-spacing="0.45">
+            <textPath href="#lensArc-${uid}" startOffset="5%">CANON ZOOM LENS • IXY 31S F2.0</textPath>
+          </text>
+
+          <!-- แก้วเลนส์ -->
+          <circle cx="182" cy="103" r="16" fill="url(#glassLens-${uid})" stroke="#475569" stroke-width="1.6"/>
+          <circle cx="182" cy="103" r="10.5" fill="#0f172a"/>
+          <circle cx="177" cy="99" r="4.5" fill="#5eead4" opacity="0.45"/>
+          <circle cx="175" cy="97" r="2.5" fill="#ffffff" opacity="0.85"/>
+
+          <!-- สัญลักษณ์ด้านขวา -->
+          <text x="282" y="114" text-anchor="middle" fill="#4d252d" font-size="11.5" font-weight="800">IXY 31S</text>
+          <text x="282" y="125" text-anchor="middle" fill="#5d3038" font-size="7" font-weight="700">PINK METALLIC</text>
+        </svg>
+      `;
+    }
+
+    function renderCameraVisualInto(containerEl, imgMaxHeightClass = "max-h-48") {
+      if (!containerEl) return;
+      let customSrc = "";
+      try {
+        customSrc = localStorage.getItem(CUSTOM_PHOTO_KEY) || "";
+      } catch {
+        customSrc = "";
+      }
+
+      const initialSrc = customSrc || "camera.jpg";
+      containerEl.innerHTML = "";
+
+      const img = document.createElement("img");
+      img.src = initialSrc;
+      img.alt = "Canon IXY 31S สีชมพูเมทัลลิก";
+      img.className = `w-auto ${imgMaxHeightClass} max-w-full object-contain rounded-xl camera-float mx-auto`;
+
+      let triedPng = false;
+      img.onerror = () => {
+        if (!customSrc && !triedPng) {
+          triedPng = true;
+          img.src = "camera.png";
+          return;
+        }
+        // หากไม่พบไฟล์ camera.jpg / camera.png ให้แสดงภาพประกอบ SVG Canon IXY 31S สีชมพูเมทัลลิกทันที
+        containerEl.innerHTML = getMetallicPinkIXY31SSVG("w-full h-full");
+      };
+
+      containerEl.appendChild(img);
+    }
+
+    function refreshAllCameraImages() {
+      renderCameraVisualInto(document.getElementById("hero-camera-showcase"), "max-h-48 sm:max-h-52");
+      renderCameraVisualInto(document.getElementById("form-mini-camera-preview"), "max-h-16");
+    }
+
+    // =========================================================================
+    // 5. สถานะของแอปพลิเคชัน & ระบบซิงค์ Firebase Realtime Database
+    // =========================================================================
+    const todayStr = formatISO(new Date());
+
+    let state = {
+      bookings: [],
+      feeds: [],
+      selectedDuration: 2,
+      isCustomDuration: false,
+      startDate: todayStr,
+      calendarStartDate: todayStr,
+      lastSyncTime: nowTimeStr(),
+      connectionMode: "connecting"
+    };
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(LOCAL_BOOKINGS_KEY, JSON.stringify(state.bookings));
+        localStorage.setItem(LOCAL_FEEDS_KEY, JSON.stringify(state.feeds));
+      } catch (err) {
+        console.error("Local cache save error:", err);
+      }
+    }
+
+    function loadLocalCache() {
+      try {
+        const rawBookings = localStorage.getItem(LOCAL_BOOKINGS_KEY);
+        const rawFeeds = localStorage.getItem(LOCAL_FEEDS_KEY);
+        if (rawBookings) {
+          const parsed = JSON.parse(rawBookings);
+          if (Array.isArray(parsed)) state.bookings = parsed;
+        }
+        if (rawFeeds) {
+          const parsedF = JSON.parse(rawFeeds);
+          if (Array.isArray(parsedF)) state.feeds = parsedF;
+        }
+      } catch (err) {
+        console.error("Local cache load error:", err);
+      }
+    }
+
+    function broadcastSyncToOtherTabs(reason = "sync") {
+      saveLocalCache();
+      if (broadcastChannel) {
+        broadcastChannel.postMessage({
+          type: "CAMRE_NTAL_CAMERANTAL_SYNC",
+          reason,
+          bookings: state.bookings,
+          feeds: state.feeds
+        });
+      }
+    }
+
+    if (broadcastChannel) {
+      broadcastChannel.onmessage = (ev) => {
+        if (ev.data && ev.data.type === "CAMRE_NTAL_CAMERANTAL_SYNC") {
+          if (Array.isArray(ev.data.bookings)) state.bookings = ev.data.bookings;
+          if (Array.isArray(ev.data.feeds)) state.feeds = ev.data.feeds;
+          state.lastSyncTime = nowTimeStr();
+          saveLocalCache();
+          renderAll();
+        }
+      };
+    }
+
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === LOCAL_BOOKINGS_KEY && ev.newValue) {
+        try {
+          state.bookings = JSON.parse(ev.newValue);
+          state.lastSyncTime = nowTimeStr();
+          renderAll();
+        } catch {}
+      }
+      if (ev.key === LOCAL_FEEDS_KEY && ev.newValue) {
+        try {
+          state.feeds = JSON.parse(ev.newValue);
+          renderLiveFeed();
+        } catch {}
+      }
+    });
+
+    function setConnectionStatus(mode, labelText, alertMessage = "") {
+      state.connectionMode = mode;
+      const dot = document.getElementById("sync-dot");
+      const label = document.getElementById("sync-status-label");
+      const banner = document.getElementById("rtdb-alert-banner");
+      const alertText = document.getElementById("rtdb-alert-text");
+
+      if (mode === "live") {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-600 live-dot";
+        label.textContent = labelText || "LIVE • Firebase (camerantal)";
+        banner.classList.add("hidden");
+      } else if (mode === "fallback") {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 live-dot";
+        label.textContent = labelText || "ซิงค์สำรอง (ตรวจสอบ DB/Rules)";
+        if (alertMessage) alertText.textContent = alertMessage;
+        banner.classList.remove("hidden");
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 live-dot";
+        label.textContent = labelText || "กำลังเชื่อม Firebase...";
+      }
+    }
+
+    async function connectFirebaseRealtimeDB(customUrl) {
+      const targetUrl = customUrl || getSavedDatabaseURL();
+      document.getElementById("rtdb-url-input").value = targetUrl;
+      setConnectionStatus("connecting", "กำลังเชื่อม Firebase...");
+
+      try {
+        if (activeBookingsRef) off(activeBookingsRef);
+        if (activeFeedsRef) off(activeFeedsRef);
+        if (firebaseApp) {
+          await deleteApp(firebaseApp);
+        }
+      } catch {}
+
+      try {
+        const config = { ...baseFirebaseConfig, databaseURL: targetUrl };
+        firebaseApp = initializeApp(config, "camerantal-app-" + Date.now());
+        rtdb = getDatabase(firebaseApp);
+
+        activeBookingsRef = ref(rtdb, PATH_BOOKINGS);
+        activeFeedsRef = ref(rtdb, PATH_FEEDS);
+
+        onValue(
+          activeBookingsRef,
+          (snapshot) => {
+            const val = snapshot.val();
+            if (val && typeof val === "object") {
+              const list = Object.keys(val).map((id) => ({ id, ...val[id] }));
+              list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+              state.bookings = list;
+            } else {
+              state.bookings = [];
+            }
+            state.lastSyncTime = nowTimeStr();
+            setConnectionStatus("live", "LIVE • Firebase (camerantal)");
+            saveLocalCache();
+            renderAll();
+          },
+          (err) => {
+            console.error("Realtime DB bookings listener error:", err);
+            setConnectionStatus(
+              "fallback",
+              "ซิงค์สำรอง (ตรวจสอบ Rules)",
+              `เชื่อมต่อ Realtime Database ไม่สำเร็จ (${err.code || "permission_denied"}) — กด "ตั้งค่า URL / Rules" เพื่อตรวจสอบ`
+            );
+          }
+        );
+
+        onValue(
+          activeFeedsRef,
+          (snapshot) => {
+            const val = snapshot.val();
+            if (val && typeof val === "object") {
+              const feedList = Object.keys(val).map((id) => ({ id, ...val[id] }));
+              feedList.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+              state.feeds = feedList.slice(0, 30);
+            } else {
+              state.feeds = [];
+            }
+            state.lastSyncTime = nowTimeStr();
+            saveLocalCache();
+            renderLiveFeed();
+          },
+          (err) => {
+            console.error("Realtime DB feeds listener error:", err);
+          }
+        );
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        setConnectionStatus(
+          "fallback",
+          "ซิงค์สำรอง (ตรวจสอบ URL)",
+          "ไม่สามารถเริ่มต้นเชื่อมต่อ Firebase Realtime Database ได้ กรุณาตรวจสอบ databaseURL"
+        );
+      }
+    }
+
+    async function logActivityFeed(message, tag = "LIVE") {
+      const feedId = "f-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+      const item = {
+        id: feedId,
+        message,
+        tag,
+        time: nowTimeStr(),
+        createdAtMs: Date.now()
+      };
+
+      state.feeds = [item, ...state.feeds].slice(0, 30);
+      state.lastSyncTime = nowTimeStr();
+      renderLiveFeed();
+      broadcastSyncToOtherTabs(tag);
+
+      try {
+        if (rtdb) {
+          await set(ref(rtdb, `${PATH_FEEDS}/${feedId}`), item);
+        }
+      } catch (err) {
+        console.error("Write feed error:", err);
+      }
+    }
+
+    // =========================================================================
+    // 6. ตรรกะตรวจสอบวันชน (Overlap) และค้นหาวันว่างถัดไป
+    // =========================================================================
+    function getActiveBookings() {
+      return state.bookings.filter((b) => b.status !== "คืนกล้องแล้ว");
+    }
+
+    function findConflicts(startDate, endDate) {
+      return getActiveBookings().filter((b) =>
+        isRangeOverlap(startDate, endDate, b.startDate, b.endDate)
+      );
+    }
+
+    function findNextFreeWindow(fromDate, durationDays) {
+      for (let i = 1; i <= 90; i++) {
+        const candidateStart = addDays(fromDate, i);
+        const candidateEnd = addDays(candidateStart, durationDays - 1);
+        if (findConflicts(candidateStart, candidateEnd).length === 0) {
+          return { startDate: candidateStart, endDate: candidateEnd };
+        }
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 7. เรนเดอร์ส่วนประกอบ UI ทั้งหมด
+    // =========================================================================
+    function renderTopStats() {
+      document.getElementById("last-sync-time").textContent = state.lastSyncTime;
+      const activeCount = getActiveBookings().length;
+      document.getElementById("stat-total-queues").textContent = activeCount;
+
+      const endDate = addDays(state.startDate, state.selectedDuration - 1);
+      const conflicts = findConflicts(state.startDate, endDate);
+      const dayBadge = document.getElementById("stat-selected-day-badge");
+      if (conflicts.length === 0) {
+        dayBadge.textContent = "ว่างพร้อมจอง ✨";
+        dayBadge.className = "text-emerald-700 text-sm font-bold";
+      } else {
+        dayBadge.textContent = "ติดคิวช่วงนี้ ⚠️";
+        dayBadge.className = "text-rose-700 text-sm font-bold";
+      }
+    }
+
+    function render14DayCalendar() {
+      const container = document.getElementById("calendar-14days-grid");
+      const todayIso = formatISO(new Date());
+      const endSelected = addDays(state.startDate, state.selectedDuration - 1);
+
+      let html = "";
+      for (let i = 0; i < 14; i++) {
+        const dateIso = addDays(state.calendarStartDate, i);
+        const parts = getDayParts(dateIso);
+        const conflicts = findConflicts(dateIso, dateIso);
+        const isBooked = conflicts.length > 0;
+        const isToday = dateIso === todayIso;
+        const isInFormSelection = !isBooked && isRangeOverlap(dateIso, dateIso, state.startDate, endSelected);
+
+        if (isBooked) {
+          const renter = conflicts[0];
+          html += `
+            <div
+              title="ติดคิว: ${escapeHtml(renter.customerName)} (${escapeHtml(renter.status)})"
+              class="rounded-2xl border-2 border-rose-300 bg-rose-100/90 p-2.5 text-center select-none flex flex-col justify-between"
+            >
+              <div class="flex items-center justify-between text-[10px] font-bold text-rose-800">
+                <span>${parts.weekday}</span>
+                ${isToday ? '<span class="px-1.5 rounded bg-rose-700 text-white">วันนี้</span>' : ""}
+              </div>
+              <div class="font-vintage text-xl font-bold text-rose-950 my-0.5">${parts.day} ${parts.month}</div>
+              <div class="text-[11px] font-bold text-rose-800 bg-white/75 rounded-lg py-0.5 truncate px-1">
+                จองแล้ว
+              </div>
+            </div>
+          `;
+        } else {
+          html += `
+            <button
+              type="button"
+              data-pick-cal-date="${dateIso}"
+              class="ribbon-btn rounded-2xl border-2 p-2.5 text-center cursor-pointer flex flex-col justify-between ${
+                isInFormSelection
+                  ? "border-[#5a3013] bg-[#5a3013] text-[#ebf5fe] shadow-md"
+                  : "border-emerald-300 bg-emerald-50/95 hover:bg-emerald-100 text-emerald-950"
+              }"
+            >
+              <div class="flex items-center justify-between text-[10px] font-bold opacity-85">
+                <span>${parts.weekday}</span>
+                ${isToday ? '<span class="px-1.5 rounded bg-emerald-700 text-white">วันนี้</span>' : ""}
+              </div>
+              <div class="font-vintage text-xl font-bold my-0.5">${parts.day} ${parts.month}</div>
+              <div class="text-[11px] font-bold rounded-lg py-0.5 ${
+                isInFormSelection ? "bg-white/20 text-[#ebf5fe]" : "bg-emerald-200/80 text-emerald-900"
+              }">
+                ${isInFormSelection ? "เลือกอยู่ ✓" : "ว่าง"}
+              </div>
+            </button>
+          `;
+        }
+      }
+
+      container.innerHTML = html;
+
+      container.querySelectorAll("[data-pick-cal-date]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const picked = btn.getAttribute("data-pick-cal-date");
+          state.startDate = picked;
+          document.getElementById("start-date-input").value = picked;
+          renderAll();
+          document.getElementById("booking-section").scrollIntoView({ behavior: "smooth", block: "nearest" });
+          showToast(`เลือกวันรับกล้องวันที่ ${formatThaiDate(picked)}`, "info");
+        });
+      });
+    }
+
+    function renderBookingFormControls() {
+      const chipsContainer = document.getElementById("duration-chips");
+      const presetList = [1, 2, 3, 5, 7];
+
+      let chipsHtml = presetList
+        .map((d) => {
+          const isSelected = !state.isCustomDuration && state.selectedDuration === d;
+          return `
+            <button
+              type="button"
+              data-dur-preset="${d}"
+              class="ribbon-btn rounded-2xl p-2 text-center border-2 cursor-pointer ${
+                isSelected
+                  ? "bg-[#5a3013] text-[#ebf5fe] border-[#5a3013] shadow-sm"
+                  : "bg-white hover:bg-[#f5faff] text-[#46250f] border-[#b6d3f0]"
+              }"
+            >
+              <div class="font-vintage text-sm font-bold leading-none">${d} DAY</div>
+              <div class="font-vintage text-base font-bold mt-0.5">${PACKAGE_RATES[d]}.-</div>
+            </button>
+          `;
+        })
+        .join("");
+
+      chipsHtml += `
+        <button
+          type="button"
+          id="custom-dur-toggle-btn"
+          class="ribbon-btn rounded-2xl p-2 text-center border-2 cursor-pointer ${
+            state.isCustomDuration
+              ? "bg-[#5a3013] text-[#ebf5fe] border-[#5a3013] shadow-sm"
+              : "bg-white hover:bg-[#f5faff] text-[#46250f] border-[#b6d3f0]"
+          }"
+        >
+          <div class="text-xs font-bold leading-none">กำหนดเอง</div>
+          <div class="text-[11px] opacity-85 mt-1">ระบุวัน</div>
+        </button>
+      `;
+
+      chipsContainer.innerHTML = chipsHtml;
+
+      const customWrapper = document.getElementById("custom-days-wrapper");
+      if (state.isCustomDuration) {
+        customWrapper.classList.remove("hidden");
+      } else {
+        customWrapper.classList.add("hidden");
+      }
+
+      chipsContainer.querySelectorAll("[data-dur-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.isCustomDuration = false;
+          state.selectedDuration = Number(btn.getAttribute("data-dur-preset"));
+          renderAll();
+        });
+      });
+
+      document.getElementById("custom-dur-toggle-btn").addEventListener("click", () => {
+        state.isCustomDuration = true;
+        const val = Number(document.getElementById("custom-days-input").value) || 4;
+        state.selectedDuration = Math.max(1, val);
+        renderAll();
+      });
+
+      const startInput = document.getElementById("start-date-input");
+      startInput.value = state.startDate;
+      const endDate = addDays(state.startDate, state.selectedDuration - 1);
+      document.getElementById("end-date-input").value = endDate;
+
+      const priceInfo = calculateRentalPrice(state.selectedDuration);
+      document.getElementById("total-price-text").textContent = `${priceInfo.total}.-`;
+      document.getElementById("price-breakdown-text").textContent =
+        `${priceInfo.detail} • ${formatThaiDate(state.startDate)} – ${formatThaiDate(endDate)}`;
+
+      // กล่องตรวจสอบวันชน
+      const conflicts = findConflicts(state.startDate, endDate);
+      const checkerBox = document.getElementById("overlap-checker-box");
+      const submitBtn = document.getElementById("submit-queue-btn");
+
+      if (conflicts.length === 0) {
+        checkerBox.className = "rounded-2xl border-2 border-emerald-300 bg-emerald-50/95 p-3 text-xs text-emerald-950 space-y-1";
+        checkerBox.innerHTML = `
+          <div class="font-bold flex items-center gap-1.5 text-emerald-900">
+            <span>✅</span>
+            <span>คิวว่าง! สามารถจองช่วงวันที่ ${formatThaiDate(state.startDate)} – ${formatThaiDate(endDate)} ได้ทันที</span>
+          </div>
+        `;
+        submitBtn.disabled = false;
+        submitBtn.classList.remove("opacity-60", "cursor-not-allowed");
+      } else {
+        const nextWindow = findNextFreeWindow(state.startDate, state.selectedDuration);
+        const listStr = conflicts
+          .map((c) => `<li>• ติดคิวคุณ <strong>${escapeHtml(c.customerName)}</strong> (${formatThaiDate(c.startDate)} – ${formatThaiDate(c.endDate)})</li>`)
+          .join("");
+
+        checkerBox.className = "rounded-2xl border-2 border-rose-300 bg-rose-50/95 p-3 text-xs text-rose-950 space-y-2";
+        checkerBox.innerHTML = `
+          <div class="font-bold flex items-center gap-1.5 text-rose-900">
+            <span>⚠️</span>
+            <span>ช่วงวันที่เลือกติดคิวอื่นอยู่ครับ</span>
+          </div>
+          <ul class="text-rose-800 space-y-0.5 pl-1">${listStr}</ul>
+          ${
+            nextWindow
+              ? `
+            <div class="pt-1.5 border-t border-rose-200 flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-rose-950">ว่างถัดไป: ${formatThaiDate(nextWindow.startDate)} – ${formatThaiDate(nextWindow.endDate)}</span>
+              <button
+                type="button"
+                id="use-next-free-btn"
+                class="ribbon-btn px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] cursor-pointer"
+              >
+                ใช้วันว่างนี้เลย ✨
+              </button>
+            </div>
+          `
+              : ""
+          }
+        `;
+
+        const useBtn = document.getElementById("use-next-free-btn");
+        if (useBtn && nextWindow) {
+          useBtn.addEventListener("click", () => {
+            state.startDate = nextWindow.startDate;
+            renderAll();
+            showToast(`เลื่อนวันรับเป็น ${formatThaiDate(nextWindow.startDate)} เรียบร้อย`, "info");
+          });
+        }
+      }
+    }
+
+    function getStatusBadgeClass(statusVal) {
+      const found = STATUS_OPTIONS.find((s) => s.value === statusVal);
+      return found ? found.badge : "bg-white text-[#46250f] border-[#b6d3f0]";
+    }
+
+    function buildSummaryMessage(item) {
+      return [
+        `🍒 สรุปการจองคิวกล้อง — Camre_ntal (winter is coming ❄️)`,
+        `📷 รุ่นกล้อง: Canon IXY 31S (ชมพูเมทัลลิก)`,
+        `📅 วันที่เช่า: ${formatThaiDate(item.startDate)} – ${formatThaiDate(item.endDate)} (${item.days} DAY)`,
+        item.pickupTime ? `⏰ เวลารับ-คืน: ${item.pickupTime}` : null,
+        `📍 จุดนัดรับ: ${item.pickupSpot}`,
+        `👤 ผู้จอง: ${item.customerName} (${item.customerContact})`,
+        `💸 ยอดค่าเช่า: ${item.price}.-`,
+        `📌 สถานะ: ${item.status}`,
+        item.note ? `💬 หมายเหตุ: ${item.note}` : null
+      ]
+        .filter(Boolean)
+        .join("\n");
+    }
+
+    function openReceiptModal(item) {
+      const modal = document.getElementById("receipt-modal");
+      const visual = document.getElementById("receipt-visual-card");
+      const textarea = document.getElementById("receipt-copy-textarea");
+
+      visual.innerHTML = `
+        <div class="flex items-center justify-between font-bold text-[#5a3013]">
+          <span>📷 Canon IXY 31S (ชมพูเมทัลลิก)</span>
+          <span class="px-2 py-0.5 rounded-full border ${getStatusBadgeClass(item.status)} text-[11px]">${escapeHtml(item.status)}</span>
+        </div>
+        <div class="text-[#5f3618]">📅 <strong>${formatThaiDate(item.startDate)} – ${formatThaiDate(item.endDate)}</strong> (${item.days} DAY)</div>
+        ${item.pickupTime ? `<div class="text-[#5f3618]">⏰ ${escapeHtml(item.pickupTime)}</div>` : ""}
+        <div class="text-[#5f3618]">📍 จุดนัดรับ: <strong>${escapeHtml(item.pickupSpot)}</strong></div>
+        <div class="text-[#5f3618]">👤 ผู้จอง: <strong>${escapeHtml(item.customerName)}</strong> (${escapeHtml(item.customerContact)})</div>
+        <div class="pt-1 border-t border-[#dcebfa] flex items-center justify-between font-bold text-sm text-[#5a3013]">
+          <span>ยอดชำระค่าเช่า</span>
+          <span>${item.price}.-</span>
+        </div>
+      `;
+
+      textarea.value = buildSummaryMessage(item);
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function renderQueueList() {
+      const container = document.getElementById("queue-list-container");
+      const filterVal = document.getElementById("queue-status-filter").value;
+
+      const filtered = state.bookings.filter((item) => {
+        if (filterVal === "ACTIVE") return item.status !== "คืนกล้องแล้ว";
+        if (filterVal === "ALL") return true;
+        return item.status === filterVal;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl border-2 border-dashed border-[#a6c8e8] bg-white/75 py-9 px-4 text-center text-xs sm:text-sm text-[#653b1c]">
+            ยังไม่มีรายการคิวในหมวดนี้ สามารถกรอกฟอร์มด้านซ้ายเพื่อจองคิว Canon IXY 31S ได้เลยครับ 🍒❄️
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((item) => {
+          const statusSelectHtml = STATUS_OPTIONS.map(
+            (opt) => `<option value="${opt.value}" ${item.status === opt.value ? "selected" : ""}>${opt.value}</option>`
+          ).join("");
+
+          return `
+            <div class="rounded-2xl border border-[#b6d3f0] bg-white/95 p-3.5 sm:p-4 hover:border-[#5a3013] transition space-y-2.5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-sm text-[#46250f]">🍒 ${escapeHtml(item.customerName)}</span>
+                    <span class="text-xs text-[#653b1c]">(${escapeHtml(item.customerContact)})</span>
+                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClass(item.status)}">
+                      ${escapeHtml(item.status)}
+                    </span>
+                  </div>
+                  <div class="text-xs text-[#5f3618] flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>📅 <strong>${formatThaiDate(item.startDate)} – ${formatThaiDate(item.endDate)}</strong> (${item.days} DAY)</span>
+                    <span class="font-bold text-[#5a3013]">💸 ${item.price}.-</span>
+                  </div>
+                  <div class="text-xs text-[#5f3618] flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>📍 <strong>${escapeHtml(item.pickupSpot)}</strong></span>
+                    ${item.pickupTime ? `<span>⏰ ${escapeHtml(item.pickupTime)}</span>` : ""}
+                  </div>
+                  ${
+                    item.note
+                      ? `<div class="text-[11px] text-[#653b1c] bg-[#f4f9fe] border border-[#dcebfa] rounded-xl px-2.5 py-1 inline-block">💬 ${escapeHtml(item.note)}</div>`
+                      : ""
+                  }
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 self-end sm:self-center shrink-0">
+                  <button
+                    type="button"
+                    data-receipt-id="${item.id}"
+                    class="ribbon-btn px-2.5 py-1.5 rounded-xl bg-[#ebf5fe] hover:bg-[#d7e9fa] text-[#5a3013] border border-[#b6d3f0] text-xs font-bold cursor-pointer"
+                  >
+                    🧾 สรุปคิว
+                  </button>
+                  <select
+                    data-status-change-id="${item.id}"
+                    aria-label="เปลี่ยนสถานะคิว"
+                    class="rounded-xl border border-[#b6d3f0] bg-white px-2.5 py-1.5 text-xs font-bold text-[#46250f] focus:outline-none cursor-pointer"
+                  >
+                    ${statusSelectHtml}
+                  </select>
+                  <button
+                    type="button"
+                    data-remove-id="${item.id}"
+                    class="ribbon-btn px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-bold cursor-pointer"
+                  >
+                    ลบ
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      container.querySelectorAll("[data-receipt-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-receipt-id");
+          const found = state.bookings.find((b) => b.id === id);
+          if (found) openReceiptModal(found);
+        });
+      });
+
+      container.querySelectorAll("[data-status-change-id]").forEach((sel) => {
+        sel.addEventListener("change", async () => {
+          const id = sel.getAttribute("data-status-change-id");
+          const nextStatus = sel.value;
+          const target = state.bookings.find((b) => b.id === id);
+          if (!target) return;
+
+          target.status = nextStatus;
+          state.lastSyncTime = nowTimeStr();
+          renderAll();
+          broadcastSyncToOtherTabs("status");
+
+          try {
+            if (rtdb) {
+              await update(ref(rtdb, `${PATH_BOOKINGS}/${id}`), { status: nextStatus });
+            }
+            await logActivityFeed(`อัปเดตสถานะคิวคุณ ${escapeHtml(target.customerName)} เป็น "${nextStatus}"`, "STATUS");
+            showToast(`เปลี่ยนสถานะเป็น "${nextStatus}" เรียบร้อย`, "success");
+          } catch (err) {
+            console.error("Update status error:", err);
+            showToast("อัปเดตบนหน้าจอแล้ว (ตรวจสอบสิทธิ์เขียนบน Firebase Rules)", "warn");
+          }
+        });
+      });
+
+      container.querySelectorAll("[data-remove-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-remove-id");
+          const target = state.bookings.find((b) => b.id === id);
+          if (!target) return;
+
+          state.bookings = state.bookings.filter((b) => b.id !== id);
+          state.lastSyncTime = nowTimeStr();
+          renderAll();
+          broadcastSyncToOtherTabs("delete");
+
+          try {
+            if (rtdb) {
+              await remove(ref(rtdb, `${PATH_BOOKINGS}/${id}`));
+            }
+            await logActivityFeed(`ลบรายการคิวของคุณ ${escapeHtml(target.customerName)}`, "DELETE");
+            showToast("ลบรายการคิวเรียบร้อยแล้ว", "info");
+          } catch (err) {
+            console.error("Delete booking error:", err);
+          }
+        });
+      });
+    }
+
+    function renderLiveFeed() {
+      const container = document.getElementById("live-feed-container");
+      if (!state.feeds.length) {
+        container.innerHTML = `<div class="text-xs text-[#653b1c] text-center py-4">ยังไม่มีความเคลื่อนไหวล่าสุด</div>`;
+        return;
+      }
+
+      container.innerHTML = state.feeds
+        .map(
+          (f) => `
+          <div class="flex items-start justify-between gap-2.5 rounded-2xl bg-white/90 border border-[#b6d3f0] px-3 py-2 text-xs">
+            <div class="flex items-start gap-2 text-[#46250f]">
+              <span class="px-1.5 py-0.5 rounded-md bg-[#5a3013] text-[#ebf5fe] font-bold text-[10px] shrink-0 mt-0.5">
+                ${escapeHtml(f.tag || "LIVE")}
+              </span>
+              <span>${f.message}</span>
+            </div>
+            <span class="text-[11px] text-[#7c5032] shrink-0">${escapeHtml(f.time)}</span>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function renderAll() {
+      renderTopStats();
+      render14DayCalendar();
+      renderBookingFormControls();
+      renderQueueList();
+      renderLiveFeed();
+    }
+
+    // =========================================================================
+    // 8. ยูทิลิตี้คัดลอกข้อความ, Toast และ Escape HTML
+    // =========================================================================
+    function copyTextToClipboard(text, successMsg = "คัดลอกข้อความเรียบร้อยแล้ว!") {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.style.position = "fixed";
+      temp.style.left = "-9999px";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg, "success");
+      } catch {
+        showToast("ไม่สามารถคัดลอกอัตโนมัติ กรุณาคัดลอกด้วยตนเอง", "warn");
+      }
+      document.body.removeChild(temp);
+    }
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const styles = {
+        success: "bg-[#ebf5fe] border-[#5a3013] text-[#46250f]",
+        info: "bg-[#ebf5fe] border-[#4a7ca8] text-[#254461]",
+        warn: "bg-amber-50 border-amber-500 text-amber-950"
+      };
+      el.className = `toast-enter pointer-events-auto rounded-2xl border-2 px-4 py-3 text-xs font-bold shadow-lg flex items-center gap-2 ${
+        styles[type] || styles.info
+      }`;
+      el.innerHTML = `<span>🍒</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // =========================================================================
+    // 9. ผูก Event Listeners ทั้งหมด
+    // =========================================================================
+    function bindAllEvents() {
+      // ปุ่มเลือกแพ็กเกจวันด่วนบนแบนเนอร์
+      document.querySelectorAll("[data-quick-days]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.isCustomDuration = false;
+          state.selectedDuration = Number(btn.getAttribute("data-quick-days"));
+          renderAll();
+          document.getElementById("booking-section").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      });
+
+      // ปุ่มคัดลอกป้ายราคาส่งลูกค้า
+      document.getElementById("copy-rate-card-btn").addEventListener("click", () => {
+        const rateText = [
+          `🍒 Camera Rental Price — Camre_ntal`,
+          `❄️ winter is coming • รุ่น Canon IXY 31S (ชมพูเมทัลลิก)`,
+          `• 1 DAY : 250.-`,
+          `• 2 DAY : 400.-`,
+          `• 3 DAY : 500.-`,
+          `• 5 DAY : 600.-`,
+          `• 7 DAY : 800.-`,
+          `📍 นัดรับได้ตามจุดที่ตกลง / ส่งแมสเซ็นเจอร์`
+        ].join("\n");
+        copyTextToClipboard(rateText, "คัดลอกป้ายราคา Camre_ntal เรียบร้อยแล้ว!");
+      });
+
+      // ปุ่มเลื่อนปฏิทิน 14 วัน
+      document.getElementById("cal-prev-btn").addEventListener("click", () => {
+        state.calendarStartDate = addDays(state.calendarStartDate, -7);
+        render14DayCalendar();
+      });
+      document.getElementById("cal-today-btn").addEventListener("click", () => {
+        state.calendarStartDate = formatISO(new Date());
+        render14DayCalendar();
+      });
+      document.getElementById("cal-next-btn").addEventListener("click", () => {
+        state.calendarStartDate = addDays(state.calendarStartDate, 7);
+        render14DayCalendar();
+      });
+
+      // ช่องกรอกจำนวนวันกำหนดเอง
+      document.getElementById("custom-days-input").addEventListener("input", (e) => {
+        const val = Math.max(1, Math.min(30, Number(e.target.value) || 1));
+        state.selectedDuration = val;
+        renderAll();
+      });
+
+      // เปลี่ยนวันที่รับกล้อง
+      document.getElementById("start-date-input").addEventListener("change", (e) => {
+        if (e.target.value) {
+          state.startDate = e.target.value;
+          renderAll();
+        }
+      });
+
+      // ตัวเลือกด่วนจุดนัดรับ
+      document.querySelectorAll("[data-spot-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const input = document.getElementById("pickup-spot-input");
+          input.value = btn.getAttribute("data-spot-preset");
+          input.focus();
+        });
+      });
+
+      // กรองสถานะคิว
+      document.getElementById("queue-status-filter").addEventListener("change", renderQueueList);
+
+      // ส่งฟอร์มจองคิว
+      document.getElementById("booking-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const startDate = document.getElementById("start-date-input").value || state.startDate;
+        const days = state.selectedDuration;
+        const endDate = addDays(startDate, days - 1);
+        const pickupTime = document.getElementById("pickup-time-input").value.trim();
+        const pickupSpot = document.getElementById("pickup-spot-input").value.trim();
+        const customerName = document.getElementById("customer-name-input").value.trim();
+        const customerContact = document.getElementById("customer-contact-input").value.trim();
+        const note = document.getElementById("booking-note-input").value.trim();
+
+        if (!pickupSpot || !customerName || !customerContact) {
+          showToast("กรุณากรอกจุดนัดรับ ชื่อผู้จอง และช่องทางติดต่อให้ครบถ้วน", "warn");
+          return;
+        }
+
+        const conflicts = findConflicts(startDate, endDate);
+        if (conflicts.length > 0) {
+          showToast("ช่วงวันที่เลือกติดคิวอื่น กรุณากดใช้วันว่างถัดไป", "warn");
+          renderBookingFormControls();
+          return;
+        }
+
+        const priceInfo = calculateRentalPrice(days);
+        const newId = "q-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+
+        const bookingRecord = {
+          id: newId,
+          cameraModel: "Canon IXY 31S",
+          startDate,
+          endDate,
+          days,
+          pickupTime,
+          pickupSpot,
+          customerName,
+          customerContact,
+          note,
+          price: priceInfo.total,
+          status: "รอยืนยัน",
+          createdAtMs: Date.now()
+        };
+
+        state.bookings = [bookingRecord, ...state.bookings];
+        state.lastSyncTime = nowTimeStr();
+
+        document.getElementById("pickup-time-input").value = "";
+        document.getElementById("pickup-spot-input").value = "";
+        document.getElementById("customer-name-input").value = "";
+        document.getElementById("customer-contact-input").value = "";
+        document.getElementById("booking-note-input").value = "";
+
+        renderAll();
+        broadcastSyncToOtherTabs("new_booking");
+        openReceiptModal(bookingRecord);
+
+        try {
+          if (rtdb) {
+            await set(ref(rtdb, `${PATH_BOOKINGS}/${newId}`), bookingRecord);
+          }
+          await logActivityFeed(
+            `คิวใหม่! คุณ <strong>${escapeHtml(customerName)}</strong> จอง Canon IXY 31S (${days} DAY • ${priceInfo.total}.-) วันที่ ${formatThaiDate(startDate)}`,
+            "NEW"
+          );
+          showToast("บันทึกคิวลง Firebase Realtime Database (camerantal) สำเร็จ!", "success");
+        } catch (err) {
+          console.error("Save booking error:", err);
+          showToast("บันทึกคิวในหน้าเว็บแล้ว กรุณาตรวจสอบสิทธิ์เขียนบน Firebase Rules", "warn");
+        }
+      });
+
+      // โมดอลใบสรุปการจอง
+      const closeReceipt = () => {
+        const m = document.getElementById("receipt-modal");
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+      };
+      document.getElementById("close-receipt-btn").addEventListener("click", closeReceipt);
+      document.getElementById("close-receipt-footer-btn").addEventListener("click", closeReceipt);
+      document.getElementById("copy-receipt-action-btn").addEventListener("click", () => {
+        copyTextToClipboard(
+          document.getElementById("receipt-copy-textarea").value,
+          "คัดลอกใบสรุปการจองเรียบร้อยแล้ว!"
+        );
+      });
+
+      // โมดอลตั้งค่า Firebase Realtime Database
+      const openDbModal = () => {
+        const m = document.getElementById("db-settings-modal");
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+      };
+      const closeDbModal = () => {
+        const m = document.getElementById("db-settings-modal");
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+      };
+      document.getElementById("open-db-settings-btn").addEventListener("click", openDbModal);
+      document.getElementById("banner-db-fix-btn").addEventListener("click", openDbModal);
+      document.getElementById("close-db-modal-btn").addEventListener("click", closeDbModal);
+      document.getElementById("close-db-footer-btn").addEventListener("click", closeDbModal);
+
+      document.querySelectorAll("[data-preset-url]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("rtdb-url-input").value = btn.getAttribute("data-preset-url");
+        });
+      });
+
+      document.getElementById("copy-rules-btn").addEventListener("click", () => {
+        copyTextToClipboard(
+          document.getElementById("rtdb-rules-box").value,
+          "คัดลอกโค้ด Rules เรียบร้อยแล้ว!"
+        );
+      });
+
+      document.getElementById("save-rtdb-url-btn").addEventListener("click", () => {
+        const urlVal = document.getElementById("rtdb-url-input").value.trim().replace(/\/$/, "");
+        if (!urlVal) {
+          showToast("กรุณากรอก Realtime Database URL", "warn");
+          return;
+        }
+        try {
+          localStorage.setItem(RTDB_URL_STORAGE_KEY, urlVal);
+        } catch {}
+        closeDbModal();
+        connectFirebaseRealtimeDB(urlVal);
+        showToast("กำลังเชื่อมต่อ Firebase Realtime Database ใหม่...", "info");
+      });
+
+      // โมดอลเปลี่ยนรูปกล้อง
+      const openPhotoModal = () => {
+        const m = document.getElementById("photo-modal");
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+      };
+      const closePhotoModal = () => {
+        const m = document.getElementById("photo-modal");
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+      };
+      document.getElementById("open-photo-settings-btn").addEventListener("click", openPhotoModal);
+      document.getElementById("hero-change-photo-link").addEventListener("click", openPhotoModal);
+      document.getElementById("close-photo-modal-btn").addEventListener("click", closePhotoModal);
+      document.getElementById("done-photo-modal-btn").addEventListener("click", closePhotoModal);
+
+      document.getElementById("camera-file-input").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          try {
+            localStorage.setItem(CUSTOM_PHOTO_KEY, dataUrl);
+          } catch {
+            showToast("ไฟล์รูปมีขนาดใหญ่เกินพื้นที่บันทึกชั่วคราว แต่แสดงผลในหน้านี้ให้แล้ว", "info");
+          }
+          document.getElementById("hero-camera-showcase").innerHTML =
+            `<img src="${dataUrl}" alt="Canon IXY 31S" class="w-auto max-h-48 sm:max-h-52 max-w-full object-contain rounded-xl camera-float mx-auto" />`;
+          document.getElementById("form-mini-camera-preview").innerHTML =
+            `<img src="${dataUrl}" alt="Canon IXY 31S" class="w-auto max-h-16 max-w-full object-contain rounded-lg mx-auto" />`;
+          showToast("อัปเดตพรีวิวรูปกล้อง Canon IXY 31S เรียบร้อย!", "success");
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById("apply-camera-url-btn").addEventListener("click", () => {
+        const url = document.getElementById("camera-url-input").value.trim();
+        if (!url) {
+          showToast("กรุณาวางลิงก์รูปภาพ", "warn");
+          return;
+        }
+        try {
+          localStorage.setItem(CUSTOM_PHOTO_KEY, url);
+        } catch {}
+        refreshAllCameraImages();
+        showToast("บันทึกลิงก์รูปกล้องเรียบร้อยแล้ว!", "success");
+      });
+
+      document.getElementById("reset-camera-photo-btn").addEventListener("click", () => {
+        try {
+          localStorage.removeItem(CUSTOM_PHOTO_KEY);
+        } catch {}
+        document.getElementById("camera-file-input").value = "";
+        document.getElementById("camera-url-input").value = "";
+        refreshAllCameraImages();
+        showToast("รีเซ็ตกลับไปใช้ camera.jpg / ภาพประกอบ Canon IXY 31S แล้ว", "info");
+      });
+    }
+
+    // =========================================================================
+    // 10. เริ่มทำงานเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      loadLocalCache();
+      refreshAllCameraImages();
+      bindAllEvents();
+      renderAll();
+      connectFirebaseRealtimeDB();
+    });
+  </script>
+</body>
+</html>
